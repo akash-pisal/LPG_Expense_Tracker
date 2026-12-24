@@ -1,0 +1,789 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Expense Tracker</title>
+
+<link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+    rel="stylesheet">
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- jsPDF AutoTable -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+</head><body><div class="row"><div class="col-md-10 mx-auto bg-light shadow-lg mt-5 p-5">
+
+    <h3 class="text-center mt-3 text-info">
+        Expense Tracker
+    </h3>
+
+    <hr>
+
+
+    <!-- FORM -->
+
+    <form>
+
+        <input
+            type="text"
+            id="name"
+            placeholder="Enter the Name"
+            class="form-control mt-2 p-2">
+
+
+        <!-- REFILL NUMBER -->
+
+        <input
+            type="text"
+            id="refillNo"
+            placeholder="Enter Refill Number (6 digits)"
+            class="form-control mt-2 p-2"
+            maxlength="6">
+
+
+        <!-- OTP -->
+
+        <input
+            type="text"
+            id="otp"
+            placeholder="Enter OTP (4 digits)"
+            class="form-control mt-2 p-2"
+            maxlength="4">
+
+
+        <input
+            type="text"
+            id="address"
+            placeholder="Enter Address"
+            class="form-control mt-2 p-2">
+
+
+        <!-- MOBILE NUMBER -->
+
+        <input
+            type="text"
+            id="mobnumber"
+            placeholder="Enter Mobile Number (10 digits)"
+            class="form-control mt-2 p-2"
+            maxlength="10">
+
+
+        <input
+            type="date"
+            id="date"
+            class="form-control mt-2 p-2">
+
+
+        <div class="text-center mt-3">
+
+            <button
+                type="button"
+                class="btn btn-success"
+                onclick="addExpense()">
+
+                Add Expense
+
+            </button>
+
+
+            <button
+                type="button"
+                class="btn btn-info"
+                onclick="updateExpense()">
+
+                Update Expense
+
+            </button>
+
+
+            <button
+                type="button"
+                class="btn btn-danger"
+                onclick="clearinput()">
+
+                Clear Expense
+
+            </button>
+
+        </div>
+
+    </form>
+
+
+    <!-- TABLE -->
+
+    <div class="table-responsive">
+
+        <table class="table table-bordered table-striped table-hover mt-4 text-center">
+
+            <thead style="background-color: #0dcaf0; color: white;"></thead>
+
+                <tr>
+
+                    <th>Sr.No</th>
+
+                    <th>Name of Customers</th>
+
+                    <th>Refill Number</th>
+
+                    <th>Date</th>
+
+                    <th>OTP</th>
+
+                    <th>Address</th>
+
+                    <th>Mobile Number</th>
+
+                    <th>Edit</th>
+
+                    <th>Delete</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="expenselist">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- BOTTOM BUTTONS -->
+
+    <div class="text-center mt-3">
+
+        <button
+            type="button"
+            class="btn btn-danger me-2"
+            onclick="deleteAllRecords()">
+
+            Delete All Records
+
+        </button>
+
+
+        <button
+            type="button"
+            class="btn btn-success"
+            onclick="exportPDF()">
+
+            Export PDF
+
+        </button>
+
+    </div>
+
+</div>
+
+</div><script>
+
+    // Selected row for editing
+    let selectedrow = null;
+
+
+    // ---------------------------------------
+    // ADD EXPENSE
+    // ---------------------------------------
+
+    function addExpense()
+    {
+
+        let name =
+            document.getElementById("name").value.trim();
+
+        let refillNo =
+            document.getElementById("refillNo").value.trim();
+
+        let otp =
+            document.getElementById("otp").value.trim();
+
+        let address =
+            document.getElementById("address").value.trim();
+
+        let mobNumber =
+            document.getElementById("mobnumber").value.trim();
+
+        let date =
+            document.getElementById("date").value;
+
+
+        // ---------------------------------------
+        // BASIC VALIDATION
+        // ---------------------------------------
+
+        if (
+            name === "" ||
+            refillNo === "" ||
+            otp === "" ||
+            address === "" ||
+            mobNumber === "" ||
+            date === ""
+        )
+        {
+
+            alert("Please fill all the fields");
+
+            return;
+
+        }
+
+
+        // ---------------------------------------
+        // REFILL NUMBER = EXACTLY 6 DIGITS
+        // ---------------------------------------
+
+        if (!/^\d{6}$/.test(refillNo))
+        {
+
+            alert("Refill Number must contain exactly 6 digits.");
+
+            document.getElementById("refillNo").focus();
+
+            return;
+
+        }
+
+
+        // ---------------------------------------
+        // OTP = EXACTLY 4 DIGITS
+        // ---------------------------------------
+
+        if (!/^\d{4}$/.test(otp))
+        {
+
+            alert("OTP must contain exactly 4 digits.");
+
+            document.getElementById("otp").focus();
+
+            return;
+
+        }
+
+
+        // ---------------------------------------
+        // MOBILE NUMBER = EXACTLY 10 DIGITS
+        // ---------------------------------------
+
+        if (!/^\d{10}$/.test(mobNumber))
+        {
+
+            alert("Mobile Number must contain exactly 10 digits.");
+
+            document.getElementById("mobnumber").focus();
+
+            return;
+
+        }
+
+
+        // ---------------------------------------
+        // CREATE TABLE ROW
+        // ---------------------------------------
+
+        let tr = document.createElement("tr");
+
+
+        tr.innerHTML =
+
+            "<td></td>" +
+
+            "<td>" + escapeHTML(name) + "</td>" +
+
+            "<td>" + refillNo + "</td>" +
+
+            "<td>" + formatDate(date) + "</td>" +
+
+            "<td>" + otp + "</td>" +
+
+            "<td>" + escapeHTML(address) + "</td>" +
+
+            "<td>" + mobNumber + "</td>" +
+
+            "<td>" +
+
+            "<button class='btn btn-info btn-sm' " +
+
+            "onclick='editExpense(this)'>" +
+
+            "Edit" +
+
+            "</button>" +
+
+            "</td>" +
+
+            "<td>" +
+
+            "<button class='btn btn-danger btn-sm' " +
+
+            "onclick='deleteExpense(this)'>" +
+
+            "Delete" +
+
+            "</button>" +
+
+            "</td>";
+
+
+        document
+            .getElementById("expenselist")
+            .appendChild(tr);
+
+
+        updateSerialNumbers();
+
+        clearinput();
+
+        alert("Expense added successfully!");
+
+    }
+
+
+
+    // ---------------------------------------
+    // FORMAT DATE
+    // YYYY-MM-DD → DD-MM-YYYY
+    // ---------------------------------------
+
+    function formatDate(date)
+    {
+
+        if (!date)
+            return "";
+
+
+        let parts = date.split("-");
+
+
+        if (parts.length !== 3)
+            return date;
+
+
+        let year = parts[0];
+
+        let month = parts[1];
+
+        let day = parts[2];
+
+
+        return day + "-" + month + "-" + year;
+
+    }
+
+
+
+    // ---------------------------------------
+    // CLEAR INPUT
+    // ---------------------------------------
+
+    function clearinput()
+    {
+
+        document.getElementById("name").value = "";
+
+        document.getElementById("refillNo").value = "";
+
+        document.getElementById("otp").value = "";
+
+        document.getElementById("address").value = "";
+
+        document.getElementById("mobnumber").value = "";
+
+        document.getElementById("date").value = "";
+
+
+        selectedrow = null;
+
+    }
+
+
+
+    // ---------------------------------------
+    // EDIT EXPENSE
+    // ---------------------------------------
+
+    function editExpense(btn)
+    {
+
+        selectedrow =
+            btn.parentElement.parentElement;
+
+
+        document.getElementById("name").value =
+            selectedrow.cells[1].innerText;
+
+
+        document.getElementById("refillNo").value =
+            selectedrow.cells[2].innerText;
+
+
+        document.getElementById("otp").value =
+            selectedrow.cells[4].innerText;
+
+
+        document.getElementById("address").value =
+            selectedrow.cells[5].innerText;
+
+
+        document.getElementById("mobnumber").value =
+            selectedrow.cells[6].innerText;
+
+
+        // Convert DD-MM-YYYY back to YYYY-MM-DD
+        let displayDate =
+            selectedrow.cells[3].innerText;
+
+
+        let parts =
+            displayDate.split("-");
+
+
+        if (parts.length === 3)
+        {
+
+            let day = parts[0];
+
+            let month = parts[1];
+
+            let year = parts[2];
+
+
+            document.getElementById("date").value =
+                year + "-" + month + "-" + day;
+
+        }
+
+    }
+
+
+
+    // ---------------------------------------
+    // UPDATE EXPENSE
+    // ---------------------------------------
+
+    function updateExpense()
+    {
+
+        // Check whether Edit was clicked
+
+        if (selectedrow === null)
+        {
+
+            alert("Please click Edit before updating.");
+
+            return;
+
+        }
+
+
+        let name =
+            document.getElementById("name").value.trim();
+
+        let refillNo =
+            document.getElementById("refillNo").value.trim();
+
+        let otp =
+            document.getElementById("otp").value.trim();
+
+        let address =
+            document.getElementById("address").value.trim();
+
+        let mobNumber =
+            document.getElementById("mobnumber").value.trim();
+
+        let date =
+            document.getElementById("date").value;
+
+
+        // ---------------------------------------
+        // VALIDATION
+        // ---------------------------------------
+
+        if (
+            name === "" ||
+            refillNo === "" ||
+            otp === "" ||
+            address === "" ||
+            mobNumber === "" ||
+            date === ""
+        )
+        {
+
+            alert("Please fill all the fields.");
+
+            return;
+
+        }
+
+
+        if (!/^\d{6}$/.test(refillNo))
+        {
+
+            alert("Refill Number must contain exactly 6 digits.");
+
+            return;
+
+        }
+
+
+        if (!/^\d{4}$/.test(otp))
+        {
+
+            alert("OTP must contain exactly 4 digits.");
+
+            return;
+
+        }
+
+
+        if (!/^\d{10}$/.test(mobNumber))
+        {
+
+            alert("Mobile Number must contain exactly 10 digits.");
+
+            return;
+
+        }
+
+
+        // ---------------------------------------
+        // UPDATE TABLE
+        // ---------------------------------------
+
+        selectedrow.cells[1].innerText =
+            name;
+
+
+        selectedrow.cells[2].innerText =
+            refillNo;
+
+
+        selectedrow.cells[3].innerText =
+            formatDate(date);
+
+
+        selectedrow.cells[4].innerText =
+            otp;
+
+
+        selectedrow.cells[5].innerText =
+            address;
+
+
+        selectedrow.cells[6].innerText =
+            mobNumber;
+
+
+        updateSerialNumbers();
+
+        clearinput();
+
+
+        alert("Expense updated successfully!");
+
+    }
+
+
+
+    // ---------------------------------------
+    // UPDATE SERIAL NUMBERS
+    // ---------------------------------------
+
+    function updateSerialNumbers()
+    {
+
+        let rows =
+            document.getElementById("expenselist").rows;
+
+
+        for (let i = 0; i < rows.length; i++)
+        {
+
+            rows[i].cells[0].innerText =
+                i + 1;
+
+        }
+
+    }
+
+
+
+    // ---------------------------------------
+    // DELETE ONE RECORD
+    // ---------------------------------------
+
+    function deleteExpense(btn)
+    {
+
+        let row =
+            btn.parentElement.parentElement;
+
+
+        if (
+            confirm("Are you sure you want to delete this record?")
+        )
+        {
+
+            row.remove();
+
+            updateSerialNumbers();
+
+        }
+
+    }
+
+
+
+    // ---------------------------------------
+    // DELETE ALL RECORDS
+    // ---------------------------------------
+
+    function deleteAllRecords()
+    {
+
+        let tableBody =
+            document.getElementById("expenselist");
+
+
+        if (tableBody.rows.length === 0)
+        {
+
+            alert("There are no records to delete.");
+
+            return;
+
+        }
+
+
+        if (
+            confirm("Are you sure you want to delete ALL records?")
+        )
+        {
+
+            tableBody.innerHTML = "";
+
+            selectedrow = null;
+
+            alert("All records deleted successfully!");
+
+        }
+
+    }
+
+
+
+    // ---------------------------------------
+    // EXPORT TABLE TO PDF
+    // ---------------------------------------
+
+    function exportPDF()
+    {
+
+        let tableBody =
+            document.getElementById("expenselist");
+
+
+        if (tableBody.rows.length === 0)
+        {
+
+            alert("There are no records to export.");
+
+            return;
+
+        }
+
+
+        const { jsPDF } =
+            window.jspdf;
+
+
+        const doc =
+            new jsPDF("landscape");
+
+
+        doc.setFontSize(18);
+
+        doc.text(
+            "LPG Expense Tracker",
+            14,
+            15
+        );
+
+
+        doc.setFontSize(10);
+
+        doc.text(
+            "Customer Expense Records",
+            14,
+            22
+        );
+
+
+        doc.autoTable({
+
+            html: "table",
+
+            startY: 28,
+
+            theme: "grid",
+
+            styles:
+            {
+                fontSize: 8,
+                halign: "center",
+                valign: "middle"
+            },
+
+            headStyles:
+            {
+                halign: "center"
+            },
+
+            columnStyles:
+            {
+                0: { cellWidth: 12 },
+                1: { cellWidth: 35 },
+                2: { cellWidth: 25 },
+                3: { cellWidth: 25 },
+                4: { cellWidth: 20 },
+                5: { cellWidth: 55 },
+                6: { cellWidth: 35 },
+                7: { cellWidth: 20 },
+                8: { cellWidth: 20 }
+            }
+
+        });
+
+
+        doc.save("LPG_Expense_Tracker.pdf");
+
+    }
+
+
+
+    // ---------------------------------------
+    // SECURITY:
+    // PREVENT HTML INJECTION IN NAME/ADDRESS
+    // ---------------------------------------
+
+    function escapeHTML(text)
+    {
+
+        let div =
+            document.createElement("div");
+
+
+        div.textContent = text;
+
+
+        return div.innerHTML;
+
+    }
+
+</script></body></html>
